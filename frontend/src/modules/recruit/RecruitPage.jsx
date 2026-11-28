@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RecruitTable from "./RecruitTable";
+import { operationsWithHistory } from "../../config/operations";
 import {
   getRecruitApplicants,
   updateRecruitApplicant,
@@ -147,6 +148,8 @@ function RecruitPage() {
     await handleStatusChange(selectedApplicant._id, "contactado");
   }
 
+  const operationOptions = useMemo(() => operationsWithHistory(applicants), [applicants]);
+
   const operationApplicants = useMemo(
     () =>
       applicants.filter((applicant) =>
@@ -253,8 +256,9 @@ function RecruitPage() {
               value={operationFilter}
             >
               <option value="todas">Todas</option>
-              <option value="Chilexpress">Chilexpress</option>
-              <option value="Starken - Hub Las Condes">Starken - Hub Las Condes</option>
+              {operationOptions.map((operation) => (
+                <option key={operation} value={operation}>{operation}</option>
+              ))}
             </select>
           </label>
 
