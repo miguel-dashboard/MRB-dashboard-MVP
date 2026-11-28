@@ -5,6 +5,7 @@ import PublicRecruitForm from "./modules/recruit/PublicRecruitForm";
 import OperationDaily from "./components/OperationDaily";
 import IncidentsPage from "./components/IncidentsPage";
 import DashboardPage from "./components/DashboardPage";
+import FleetManager from "./components/FleetManager";
 import StarkenLasCondesPage from "./components/StarkenLasCondesPage";
 import SmartDispatchPage from "./modules/smart-dispatch/SmartDispatchPage";
 
@@ -782,10 +783,8 @@ function App() {
         {activeView === "smart-dispatch" && <SmartDispatchPage />}
         {activeView === "deliveries" &&
           renderSimpleView("Entregas", deliveries, "deliveries")}
-        {activeView === "drivers" &&
-          renderSimpleView("Choferes", drivers, "drivers")}
-        {activeView === "vehicles" &&
-          renderSimpleView("Vehículos", vehicles, "vehicles")}
+        {activeView === "drivers" && <FleetManager kind="drivers" />}
+        {activeView === "vehicles" && <FleetManager kind="vehicles" />}
         {activeView === "incidents" && <IncidentsPage />}
         {activeView === "recruit" && <RecruitPage />}
         {activeView === "public-recruit" && <PublicRecruitForm />}
