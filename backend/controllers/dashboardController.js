@@ -6,6 +6,7 @@ const Incident = require("../models/Incident");
 const RecruitApplicant = require("../models/RecruitApplicant");
 const StarkenHubRecord = require("../models/StarkenHubRecord");
 const { chileDayKey, storedDayKey, utcMonthBounds } = require("../utils/businessDates");
+const { dashboardPeriod } = require("../utils/dashboardPeriod");
 
 const waitMinutes = (start, end) => {
   if (!start || !end) return 0;
@@ -28,6 +29,12 @@ const waitMinutes = (start, end) => {
 
 const getDashboardSummary = async (req, res) => {
   try {
+    let selection;
+    try {
+      selection = dashboardPeriod(req.query || {});
+    } catch (error) {
+      return res.status(400).json({ message: error.message });
+    }
     const now = new Date();
     const today = chileDayKey(now);
     const year = Number(today.slice(0, 4));
@@ -46,8 +53,8 @@ const getDashboardSummary = async (req, res) => {
       Delivery.find().lean(),
       Driver.find().lean(),
       Vehicle.find().lean(),
-      OperationDay.find().sort({ fecha: -1, createdAt: -1 }).lean(),
-      Incident.find().sort({ fecha: -1, createdAt: -1 }).lean(),
+      OperationDay.find(selection.filter).sort({ fecha: -1, createdAt: -1 }).lean(),
+      Incident.find(selection.filter).sort({ fecha: -1, createdAt: -1 }).lean(),
       RecruitApplicant.find().sort({ createdAt: -1 }).lean(),
       StarkenHubRecord.find({
         fecha: { $gte: monthStart, $lt: monthEnd },
@@ -119,9 +126,25 @@ const getDashboardSummary = async (req, res) => {
     const openIncidents = incidents.filter(
       (item) => item.estado !== "Resuelta"
     );
-    const criticalIncidents = incidents.filter(
+    const criticalIncidents = openIncidents.filter(
       (item) => item.severidad === "Crítica"
     );
+    const withoutRootCause = openIncidents.filter(
+      (item) => !String(item.causaRaiz || "").trim()
+    ).length;
+    const withoutOrigin = openIncidents.filter(
+      (item) => !item.origen || item.origen === "No determinado"
+    ).length;
+    const severityRank = { "Crítica": 4, "Alta": 3, "Media": 2, "Baja": 1 };
+    const attention = [...openIncidents]
+      .sort((a, b) => {
+        const severity = (severityRank[b.severidad] || 0) - (severityRank[a.severidad] || 0);
+        return severity || new Date(a.fecha || a.createdAt || 0) - new Date(b.fecha || b.createdAt || 0);
+      })
+      .slice(0, 5)
+      .map(({ _id, operacion, tipo, origen, severidad, estado, fecha, impactoMinutos }) => ({
+        _id, operacion, tipo, origen, severidad, estado, fecha, impactoMinutos,
+      }));
     const warehouseIncidents = incidents.filter(
       (item) => item.origen === "Bodega"
     );
@@ -212,6 +235,7 @@ const getDashboardSummary = async (req, res) => {
     ).length;
 
     res.json({
+      period: { ...selection.period, timeZone: "America/Santiago" },
       system: {
         backend: "Online",
         generatedAt: new Date().toISOString(),
@@ -236,6 +260,9 @@ const getDashboardSummary = async (req, res) => {
         total: incidents.length,
         open: openIncidents.length,
         critical: criticalIncidents.length,
+        withoutRootCause,
+        withoutOrigin,
+        attention,
         warehouse: warehouseIncidents.length,
         impactMinutes: incidentImpactMinutes,
         packagesAffected: incidentPackages,
