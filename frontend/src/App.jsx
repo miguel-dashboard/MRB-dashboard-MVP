@@ -776,7 +776,9 @@ function App() {
           </div>
         </header>
 
-        {activeView === "dashboard" && <DashboardPage backendOnline={backendOnline} />}
+        {activeView === "dashboard" && (
+          <DashboardPage backendOnline={backendOnline} onNavigateToIncidents={() => setActiveView("incidents")} />
+        )}
         {activeView === "operations" && <OperationDaily />}
         {activeView === "starken-las-condes" && <StarkenLasCondesPage />}
         {activeView === "smart-dispatch" && <SmartDispatchPage />}
