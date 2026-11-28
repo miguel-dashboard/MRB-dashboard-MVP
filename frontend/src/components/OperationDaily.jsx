@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { operationsWithHistory } from "../config/operations";
+import { todayInChile, displayStoredDay } from "../utils/operationalDates";
 
 const API_URL = "http://localhost:3001/api/operation-days";
 
 const initialForm = {
   operacion: "Chilexpress",
-  fecha: new Date().toLocaleDateString("sv-SE"),
+  fecha: todayInChile(),
   vehiculo: "",
   chofer: "",
   citado: true,
@@ -75,7 +76,7 @@ function OperationDaily() {
       setForm((current) => ({
         ...initialForm,
         operacion: current.operacion,
-        fecha: new Date().toLocaleDateString("sv-SE"),
+        fecha: todayInChile(),
       }));
       setMessage("Jornada registrada correctamente.");
     } catch (error) {
@@ -272,7 +273,7 @@ function OperationDaily() {
               ) : (
                 visibleRecords.map((item) => (
                   <tr key={item._id}>
-                    <td>{new Date(item.fecha).toLocaleDateString("es-CL")}</td>
+                    <td>{displayStoredDay(item.fecha)}</td>
                     <td>{item.operacion}</td>
                     <td>{item.vehiculo}</td>
                     <td>{item.chofer || "-"}</td>
