@@ -38,6 +38,7 @@ jobs:
       - name: Validar fechas, KPIs, riesgos y flota con MongoDB aislado
         env:
           FLEET_TEST_MONGODB_URI: mongodb://127.0.0.1:27017
+          DASHBOARD_TEST_MONGODB_URI: mongodb://127.0.0.1:27017
         run: node --test backend/tests/dashboard*.test.js backend/tests/fleet.integration.test.js
       - name: Probar filtros multi-cliente
         run: node --test frontend/src/config/operations.test.js
