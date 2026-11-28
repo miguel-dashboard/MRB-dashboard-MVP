@@ -2068,3 +2068,37 @@ recruit-kpi-grid {
     grid-column: span 1;
   }
 }
+
+
+/* CEO Dashboard: claridad de período y acciones operacionales. */
+.ceo-period-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px 18px;
+  padding: 18px 22px;
+  margin-bottom: 18px;
+}
+.ceo-period-panel > div { flex: 1 1 260px; }
+.ceo-period-panel p { margin: 4px 0 0; opacity: .85; }
+.ceo-period-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.ceo-period-panel select, .ceo-period-panel input {
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1px solid #64748b;
+  border-radius: 8px;
+  color: inherit;
+  background: #17253a;
+}
+.ceo-period-panel small { flex: 1 1 100%; opacity: .78; }
+.ceo-priority-note { margin: 4px 0 14px; font-size: .88rem; }
+@media (max-width: 640px) {
+  .ceo-period-panel { align-items: stretch; }
+  .ceo-period-panel label { width: 100%; }
+}
