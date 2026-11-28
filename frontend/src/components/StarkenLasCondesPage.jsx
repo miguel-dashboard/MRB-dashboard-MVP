@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { todayInChile, displayStoredDay, storedDayKey } from "../utils/operationalDates";
 
 const API_URL = "http://localhost:3001/api/starken-las-condes";
 
-const today = () => new Date().toLocaleDateString("sv-SE");
+const today = todayInChile;
 const currentMonth = () => today().slice(0, 7);
 
 const initialForm = {
@@ -38,9 +39,7 @@ function formatMoney(value) {
 }
 
 function formatVoucherDate(value) {
-  // La API devuelve la fecha del voucher en ISO UTC; conservar su día calendario.
-  const [year, month, day] = value.slice(0, 10).split("-");
-  return `${day}/${month}/${year}`;
+  return displayStoredDay(value);
 }
 
 function StarkenLasCondesPage() {
@@ -186,7 +185,7 @@ function StarkenLasCondesPage() {
         };
       }
 
-      map[key].dates.add(new Date(record.fecha).toLocaleDateString("sv-SE"));
+      map[key].dates.add(storedDayKey(record.fecha));
 
       if (record.tipoMovimiento === "rendicion") {
         map[key].entregadas += Number(record.entregadas || 0);
