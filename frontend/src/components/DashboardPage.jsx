@@ -17,6 +17,8 @@ function DashboardPage({ backendOnline }) {
       const data = await response.json();
       setSummary(data);
     } catch (requestError) {
+      // No presentar cifras antiguas como si fueran datos actuales.
+      setSummary(null);
       setError(requestError.message);
     } finally {
       setLoading(false);
@@ -79,6 +81,19 @@ function DashboardPage({ backendOnline }) {
       <section className="panel simple-section">
         <span className="section-kicker">MR&B CONTROL TOWER</span>
         <h3>Cargando Dashboard CEO...</h3>
+      </section>
+    );
+  }
+
+  if (error && !summary) {
+    return (
+      <section className="panel simple-section" role="alert">
+        <span className="section-kicker">MR&B CONTROL TOWER</span>
+        <h3>No se pudieron cargar los indicadores</h3>
+        <p>{error}. No se muestran cifras para evitar confundir una falla de conexión con cero operaciones.</p>
+        <button className="refresh-btn" onClick={loadSummary} disabled={loading}>
+          Reintentar
+        </button>
       </section>
     );
   }
@@ -197,8 +212,8 @@ function DashboardPage({ backendOnline }) {
               <span className="section-kicker">OPERACIONES</span>
               <h3>Rendimiento por cliente</h3>
             </div>
-            <button className="refresh-btn" onClick={loadSummary}>
-              Actualizar
+            <button className="refresh-btn" onClick={loadSummary} disabled={loading}>
+              {loading ? "Actualizando..." : "Actualizar"}
             </button>
           </div>
 

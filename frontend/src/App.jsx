@@ -65,15 +65,16 @@ async function fetchJson(url) {
 }
 
 async function fetchFirstAvailable(urls) {
+  let lastError;
   for (const url of urls) {
     try {
-      const data = await fetchJson(url);
-      return data;
-    } catch {
-      // Intenta el siguiente endpoint
+      return await fetchJson(url);
+    } catch (error) {
+      lastError = error;
+      // Prueba la ruta alternativa sin ocultar el fallo definitivo.
     }
   }
-  return null;
+  throw lastError || new Error("No hay endpoints configurados");
 }
 
 function App() {
