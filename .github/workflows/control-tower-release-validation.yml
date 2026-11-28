@@ -1,0 +1,49 @@
+name: Control Tower MVP - validación integrada
+
+on:
+  pull_request:
+    branches:
+      - codex/analyze-repository-structure-and-flow
+
+permissions:
+  contents: read
+
+jobs:
+  control-tower-mvp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mongodb:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Instalar backend
+        run: npm ci --prefix backend
+      - name: Validar fechas, KPIs, riesgos y flota con MongoDB aislado
+        env:
+          FLEET_TEST_MONGODB_URI: mongodb://127.0.0.1:27017
+        run: node --test backend/tests/dashboard*.test.js backend/tests/fleet.integration.test.js
+      - name: Probar filtros multi-cliente
+        run: node --test frontend/src/config/operations.test.js
+      - name: Instalar frontend
+        run: npm ci --prefix frontend
+      - name: Compilar dashboard
+        run: npm run build --prefix frontend
+      - name: Revisar calidad ESLint
+        run: npm run lint --prefix frontend
