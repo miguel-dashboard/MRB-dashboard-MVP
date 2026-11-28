@@ -5,13 +5,7 @@ const OperationDay = require("../models/OperationDay");
 const Incident = require("../models/Incident");
 const RecruitApplicant = require("../models/RecruitApplicant");
 const StarkenHubRecord = require("../models/StarkenHubRecord");
-
-const dateKey = (value) => {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("sv-SE");
-};
+const { chileDayKey, storedDayKey, utcMonthBounds } = require("../utils/businessDates");
 
 const waitMinutes = (start, end) => {
   if (!start || !end) return 0;
@@ -35,8 +29,10 @@ const waitMinutes = (start, end) => {
 const getDashboardSummary = async (req, res) => {
   try {
     const now = new Date();
-    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-    const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    const today = chileDayKey(now);
+    const year = Number(today.slice(0, 4));
+    const month = Number(today.slice(5, 7));
+    const { start: monthStart, end: monthEnd } = utcMonthBounds(year, month);
 
     const [
       deliveries,
@@ -60,9 +56,8 @@ const getDashboardSummary = async (req, res) => {
         .lean(),
     ]);
 
-    const today = new Date().toLocaleDateString("sv-SE");
-    const todayOperations = operationDays.filter(
-      (item) => dateKey(item.fecha || item.createdAt) === today
+    const todayOperations = operationDays.filter((item) =>
+      (item.fecha ? storedDayKey(item.fecha) : chileDayKey(item.createdAt)) === today
     );
 
     const totalAssigned = operationDays.reduce(
@@ -212,8 +207,8 @@ const getDashboardSummary = async (req, res) => {
       }))
       .sort((a, b) => b.entregadas - a.entregadas);
 
-    const legacyTodayDeliveries = deliveries.filter(
-      (item) => dateKey(item.fecha || item.createdAt) === today
+    const legacyTodayDeliveries = deliveries.filter((item) =>
+      (item.fecha ? storedDayKey(item.fecha) : chileDayKey(item.createdAt)) === today
     ).length;
 
     res.json({
@@ -247,7 +242,7 @@ const getDashboardSummary = async (req, res) => {
         recent: incidents.slice(0, 5),
       },
       starkenLasCondes: {
-        month: now.toLocaleDateString("sv-SE").slice(0, 7),
+        month: today.slice(0, 7),
         records: starkenRecords.length,
         renditions: starkenRenditions.length,
         pickups: starkenPickups.length,
