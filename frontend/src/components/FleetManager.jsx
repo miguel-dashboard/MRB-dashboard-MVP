@@ -1,3 +1,4 @@
+import "./FleetManager.css";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 const API_BASE = "http://localhost:3001/api";
