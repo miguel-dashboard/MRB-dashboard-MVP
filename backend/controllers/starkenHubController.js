@@ -52,7 +52,7 @@ const getRecords = async (req, res) => {
     if (req.query.tipoMovimiento) filter.tipoMovimiento = req.query.tipoMovimiento;
 
     if (req.query.month) {
-      if (typeof req.query.month !== "string" || !/^\\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month)) {
+      if (typeof req.query.month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month)) {
         return res.status(400).json({ message: "Mes inválido. Usa YYYY-MM." });
       }
       const [year, month] = req.query.month.split("-").map(Number);
