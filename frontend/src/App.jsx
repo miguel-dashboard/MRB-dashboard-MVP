@@ -5,6 +5,7 @@ import PublicRecruitForm from "./modules/recruit/PublicRecruitForm";
 import OperationDaily from "./components/OperationDaily";
 import IncidentsPage from "./components/IncidentsPage";
 import DashboardPage from "./components/DashboardPage";
+import FleetManager from "./components/FleetManager";
 import StarkenLasCondesPage from "./components/StarkenLasCondesPage";
 import SmartDispatchPage from "./modules/smart-dispatch/SmartDispatchPage";
 
@@ -65,15 +66,15 @@ async function fetchJson(url) {
 }
 
 async function fetchFirstAvailable(urls) {
+  let lastError;
   for (const url of urls) {
     try {
-      const data = await fetchJson(url);
-      return data;
-    } catch {
-      // Intenta el siguiente endpoint
+      return await fetchJson(url);
+    } catch (error) {
+      lastError = error;
     }
   }
-  return null;
+  throw lastError || new Error("No hay endpoints configurados");
 }
 
 function App() {
@@ -784,10 +785,8 @@ function App() {
         {activeView === "smart-dispatch" && <SmartDispatchPage />}
         {activeView === "deliveries" &&
           renderSimpleView("Entregas", deliveries, "deliveries")}
-        {activeView === "drivers" &&
-          renderSimpleView("Choferes", drivers, "drivers")}
-        {activeView === "vehicles" &&
-          renderSimpleView("Vehículos", vehicles, "vehicles")}
+        {activeView === "drivers" && <FleetManager kind="drivers" />}
+        {activeView === "vehicles" && <FleetManager kind="vehicles" />}
         {activeView === "incidents" && <IncidentsPage />}
         {activeView === "recruit" && <RecruitPage />}
         {activeView === "public-recruit" && <PublicRecruitForm />}
