@@ -6,6 +6,7 @@ import OperationDaily from "./components/OperationDaily";
 import IncidentsPage from "./components/IncidentsPage";
 import DashboardPage from "./components/DashboardPage";
 import FleetManager from "./components/FleetManager";
+import DeliveryManager from "./components/DeliveryManager";
 import StarkenLasCondesPage from "./components/StarkenLasCondesPage";
 import SmartDispatchPage from "./modules/smart-dispatch/SmartDispatchPage";
 
@@ -784,8 +785,7 @@ function App() {
         {activeView === "operations" && <OperationDaily />}
         {activeView === "starken-las-condes" && <StarkenLasCondesPage />}
         {activeView === "smart-dispatch" && <SmartDispatchPage />}
-        {activeView === "deliveries" &&
-          renderSimpleView("Entregas", deliveries, "deliveries")}
+        {activeView === "deliveries" && <DeliveryManager />}
         {activeView === "drivers" && <FleetManager kind="drivers" />}
         {activeView === "vehicles" && <FleetManager kind="vehicles" />}
         {activeView === "incidents" && <IncidentsPage />}
