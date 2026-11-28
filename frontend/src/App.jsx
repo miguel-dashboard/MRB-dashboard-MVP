@@ -304,7 +304,8 @@ function App() {
     return "pending";
   };
 
-  const renderDashboard = () => (
+  // Vista heredada no montada. Su retirada será un refactor separado del MVP.
+  const LegacyRenderDashboard = () => (
     <>
       <section className="hero-strip panel">
         <div className="hero-strip-left">
