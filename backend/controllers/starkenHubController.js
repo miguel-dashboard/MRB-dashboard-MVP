@@ -1,4 +1,5 @@
 const StarkenHubRecord = require("../models/StarkenHubRecord");
+const { utcMonthBounds } = require("../utils/businessDates");
 
 const numericFields = [
   "entregadas",
@@ -53,9 +54,8 @@ const getRecords = async (req, res) => {
     if (req.query.month) {
       const [year, month] = String(req.query.month).split("-").map(Number);
 
-      if (year && month) {
-        const start = new Date(year, month - 1, 1);
-        const end = new Date(year, month, 1);
+      if (year && month >= 1 && month <= 12) {
+        const { start, end } = utcMonthBounds(year, month);
         filter.fecha = { $gte: start, $lt: end };
       }
     }
