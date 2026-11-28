@@ -1,0 +1,52 @@
+name: Control Tower - QA visual automatizada (Chromium)
+on:
+  pull_request:
+    branches:
+      - codex/analyze-repository-structure-and-flow
+permissions:
+  contents: read
+jobs:
+  qa-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Instalar backend y frontend
+        run: |
+          npm ci --prefix backend
+          npm ci --prefix frontend
+      - name: Instalar Chromium para prueba visual (solo en runner)
+        run: |
+          npm install --no-save --package-lock=false --prefix frontend playwright@1.56.1
+          cd frontend && npx playwright install --with-deps chromium
+      - name: Probar dashboard, jornada, entregas y flota en navegador
+        env:
+          CI: "true"
+        run: node frontend/tests/control-tower.browser.cjs
+      - name: Guardar capturas y resultados para revisión
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: control-tower-qa-visual
+          path: browser-qa-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
