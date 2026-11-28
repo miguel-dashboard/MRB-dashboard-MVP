@@ -1,0 +1,33 @@
+name: Dashboard - validación de backend y frontend
+
+on:
+  pull_request:
+    branches:
+      - codex/analyze-repository-structure-and-flow
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+      - name: Instalar backend
+        run: npm ci --prefix backend
+      - name: Pruebas backend
+        run: node --test backend/tests/*.test.js
+      - name: Instalar frontend
+        run: npm ci --prefix frontend
+      - name: Compilar dashboard
+        run: npm run build --prefix frontend
