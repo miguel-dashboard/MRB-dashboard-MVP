@@ -1,0 +1,21 @@
+/* Gestión de flota: formularios y tarjetas responsive, sin eliminar registros. */
+.fleet-module { display: grid; gap: 18px; }
+.fleet-form { margin-top: 24px; }
+.fleet-form > h4 { margin: 0 0 16px; }
+.fleet-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 14px; }
+.fleet-form-grid label, .fleet-filter { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; }
+.fleet-form-grid input, .fleet-filter select {
+  width: 100%; min-height: 42px; padding: 9px 12px;
+  border: 1px solid #64748b; border-radius: 8px; background: #17253a; color: inherit;
+}
+.fleet-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.fleet-records { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+.fleet-record { padding: 18px; border: 1px solid #334155; border-radius: 12px; }
+.fleet-record-heading { display: flex; justify-content: space-between; gap: 10px; align-items: center; }
+.fleet-record-heading > strong { overflow-wrap: anywhere; }
+.fleet-record-details { margin-top: 14px; }
+.fleet-record-details p { margin: 7px 0; overflow-wrap: anywhere; }
+.fleet-record-details span { opacity: .75; }
+.fleet-feedback { margin: 12px 0; padding: 10px 12px; border-radius: 8px; border: 1px solid #166534; }
+.fleet-feedback-error { border-color: #dc2626; }
+@media (max-width: 640px) { .fleet-records { grid-template-columns: 1fr; } }
