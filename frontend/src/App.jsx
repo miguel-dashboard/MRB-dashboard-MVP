@@ -612,7 +612,8 @@ function App() {
     </>
   );
 
-  const renderSimpleView = (title, items, type) => (
+  // Vista de listas heredada y no montada; retirar en refactor posterior aislado.
+  const LegacyRenderSimpleView = (title, items, type) => (
     <section className="panel simple-section">
       <div className="section-header">
         <div>
