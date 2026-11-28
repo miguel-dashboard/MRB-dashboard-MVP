@@ -88,3 +88,17 @@ test("Starken mensual aplica el mismo rango que el Dashboard CEO", async (t) => 
   assert.equal(actualFilter.fecha.$gte.toISOString(), "2026-11-01T00:00:00.000Z");
   assert.equal(actualFilter.fecha.$lt.toISOString(), "2026-12-01T00:00:00.000Z");
 });
+
+
+test("Starken no devuelve el historial completo por mes inválido", async (t) => {
+  t.mock.method(StarkenHubRecord, "find", () => {
+    throw new Error("No debe consultar MongoDB");
+  });
+  let status, payload;
+  await getRecords({ query: { month: "2026-13" } }, {
+    status(code) { status = code; return this; },
+    json(body) { payload = body; return this; },
+  });
+  assert.equal(status, 400);
+  assert.match(payload.message, /Mes inválido/);
+});
