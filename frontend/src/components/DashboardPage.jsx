@@ -117,6 +117,7 @@ function DashboardPage({ backendOnline, onNavigateToIncidents }) {
         <h3>No se pudieron cargar los indicadores</h3>
         <p>{error}. No se muestran cifras para evitar decisiones con datos incorrectos.</p>
         <button type="button" className="refresh-btn" onClick={() => loadSummary()} disabled={loading}>Reintentar</button>
+        <button type="button" className="refresh-btn" onClick={() => setPeriod("month")}>Volver al mes actual</button>
       </section>
     );
   }
