@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { operationsWithHistory } from "../config/operations";
 
 const API_URL = "http://localhost:3001/api/incidents";
 
@@ -129,6 +130,8 @@ function IncidentsPage() {
     }
   }
 
+  const operationOptions = useMemo(() => operationsWithHistory(incidents), [incidents]);
+
   const visibleIncidents = useMemo(() => {
     return incidents.filter((incident) => {
       const operationMatch =
@@ -188,8 +191,9 @@ function IncidentsPage() {
               onChange={(event) => setOperationFilter(event.target.value)}
             >
               <option value="Todas">Todas las operaciones</option>
-              <option value="Chilexpress">Chilexpress</option>
-              <option value="Starken">Starken</option>
+              {operationOptions.map((operation) => (
+                <option key={operation} value={operation}>{operation}</option>
+              ))}
             </select>
 
             <select
@@ -217,10 +221,10 @@ function IncidentsPage() {
         <form className="incident-form" onSubmit={handleSubmit}>
           <label>
             Operación
-            <select name="operacion" value={form.operacion} onChange={updateField}>
-              <option value="Chilexpress">Chilexpress</option>
-              <option value="Starken">Starken</option>
-            </select>
+            <input list="incident-operation-options" name="operacion" value={form.operacion} onChange={updateField} required />
+            <datalist id="incident-operation-options">
+              {operationOptions.map((operation) => <option key={operation} value={operation} />)}
+            </datalist>
           </label>
 
           <label>
