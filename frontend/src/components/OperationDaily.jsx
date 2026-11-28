@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { operationsWithHistory } from "../config/operations";
 
 const API_URL = "http://localhost:3001/api/operation-days";
 
@@ -84,6 +85,8 @@ function OperationDaily() {
     }
   }
 
+  const operationOptions = useMemo(() => operationsWithHistory(records), [records]);
+
   const visibleRecords = useMemo(() => {
     if (filter === "Todas") return records;
     return records.filter((item) => item.operacion === filter);
@@ -130,8 +133,9 @@ function OperationDaily() {
             onChange={(event) => setFilter(event.target.value)}
           >
             <option value="Todas">Todas</option>
-            <option value="Chilexpress">Chilexpress</option>
-            <option value="Starken">Starken</option>
+            {operationOptions.map((operation) => (
+              <option key={operation} value={operation}>{operation}</option>
+            ))}
           </select>
         </div>
 
@@ -146,10 +150,10 @@ function OperationDaily() {
         <form className="operation-form" onSubmit={handleSubmit}>
           <label>
             Operación
-            <select name="operacion" value={form.operacion} onChange={updateField}>
-              <option value="Chilexpress">Chilexpress</option>
-              <option value="Starken">Starken</option>
-            </select>
+            <input list="daily-operation-options" name="operacion" value={form.operacion} onChange={updateField} required />
+            <datalist id="daily-operation-options">
+              {operationOptions.map((operation) => <option key={operation} value={operation} />)}
+            </datalist>
           </label>
 
           <label>
