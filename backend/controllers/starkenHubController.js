@@ -1,4 +1,5 @@
 const StarkenHubRecord = require("../models/StarkenHubRecord");
+const { utcMonthBounds } = require("../utils/businessDates");
 
 const numericFields = [
   "entregadas",
@@ -51,13 +52,12 @@ const getRecords = async (req, res) => {
     if (req.query.tipoMovimiento) filter.tipoMovimiento = req.query.tipoMovimiento;
 
     if (req.query.month) {
-      const [year, month] = String(req.query.month).split("-").map(Number);
-
-      if (year && month) {
-        const start = new Date(year, month - 1, 1);
-        const end = new Date(year, month, 1);
-        filter.fecha = { $gte: start, $lt: end };
+      if (typeof req.query.month !== "string" || !/^\d{4}-(0[1-9]|1[0-2])$/.test(req.query.month)) {
+        return res.status(400).json({ message: "Mes inválido. Usa YYYY-MM." });
       }
+      const [year, month] = req.query.month.split("-").map(Number);
+      const { start, end } = utcMonthBounds(year, month);
+      filter.fecha = { $gte: start, $lt: end };
     }
 
     const records = await StarkenHubRecord.find(filter).sort({

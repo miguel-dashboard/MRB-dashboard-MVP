@@ -1,30 +1,56 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 const API_URL = "http://localhost:3001/api/dashboard/summary";
+const chileDate = () => new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit",
+}).format(new Date());
 
-function DashboardPage({ backendOnline }) {
+function DashboardPage({ backendOnline, onNavigateToIncidents }) {
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [period, setPeriod] = useState("month");
+  const [rangeFrom, setRangeFrom] = useState(() => chileDate().slice(0, 7) + "-01");
+  const [rangeTo, setRangeTo] = useState(() => chileDate());
+  const currentDay = chileDate();
 
-  const loadSummary = useCallback(async () => {
+  const selectedRange = useMemo(() => {
+    if (period === "today") return { from: currentDay, to: currentDay };
+    if (period === "month") return { from: currentDay.slice(0, 7) + "-01", to: currentDay };
+    return { from: rangeFrom, to: rangeTo };
+  }, [period, currentDay, rangeFrom, rangeTo]);
+
+  const loadSummary = useCallback(async (signal) => {
     setLoading(true);
     setError("");
-
-    try {
-      const response = await fetch(API_URL);
-      if (!response.ok) throw new Error("No se pudo cargar el Dashboard CEO");
-      const data = await response.json();
-      setSummary(data);
-    } catch (requestError) {
-      setError(requestError.message);
-    } finally {
+    setSummary(null);
+    if (!selectedRange.from || !selectedRange.to || selectedRange.from > selectedRange.to) {
+      setError("Selecciona un rango de fechas válido");
       setLoading(false);
+      return;
     }
-  }, []);
+    try {
+      const params = new URLSearchParams(selectedRange);
+      const response = await fetch(`${API_URL}?${params}`, { signal });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null);
+        throw new Error(payload?.message || "No se pudo cargar el Dashboard CEO");
+      }
+      const data = await response.json();
+      if (!signal?.aborted) setSummary(data);
+    } catch (requestError) {
+      if (requestError.name !== "AbortError" && !signal?.aborted) {
+        setError(requestError.message);
+      }
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
+  }, [selectedRange]);
 
   useEffect(() => {
-    loadSummary();
+    const controller = new AbortController();
+    loadSummary(controller.signal);
+    return () => controller.abort();
   }, [loadSummary]);
 
   const cards = useMemo(() => {
@@ -34,22 +60,23 @@ function DashboardPage({ backendOnline }) {
       {
         title: "Móviles activos",
         value: summary.fleet?.activeVehicles ?? 0,
-        detail: "Vehículos registrados como activos",
+        detail: "Flota activa actual · no limitada por período",
       },
       {
-        title: "Jornadas hoy",
-        value: summary.operation?.todayJornadas ?? 0,
-        detail: "Móviles con jornada registrada",
+        title: "Jornadas del período",
+        value: summary.operation?.totalJornadas ?? 0,
+        detail: "Registros de jornadas del rango elegido",
       },
       {
         title: "Cumplimiento",
-        value: `${summary.operation?.cumplimiento ?? 0}%`,
+        value: summary.operation?.paquetesAsignados > 0
+          ? `${summary.operation?.cumplimiento ?? 0}%` : "Sin datos",
         detail: "Entregados sobre paquetes asignados",
       },
       {
         title: "Paquetes entregados",
         value: summary.operation?.paquetesEntregados ?? 0,
-        detail: "Volumen registrado en operación diaria",
+        detail: "Volumen en el período seleccionado",
       },
       {
         title: "Incidencias abiertas",
@@ -64,12 +91,12 @@ function DashboardPage({ backendOnline }) {
       {
         title: "Postulantes nuevos",
         value: summary.recruit?.new ?? 0,
-        detail: "Leads esperando gestión comercial",
+        detail: "Estado actual de Recruit · acumulado",
       },
       {
         title: "Aprobados Recruit",
         value: summary.recruit?.approved ?? 0,
-        detail: "Candidatos listos para avanzar",
+        detail: "Estado actual de Recruit · acumulado",
       },
     ];
   }, [summary]);
@@ -83,8 +110,40 @@ function DashboardPage({ backendOnline }) {
     );
   }
 
+  if (error && !summary) {
+    return (
+      <section className="panel simple-section" role="alert">
+        <span className="section-kicker">MR&B CONTROL TOWER</span>
+        <h3>No se pudieron cargar los indicadores</h3>
+        <p>{error}. No se muestran cifras para evitar decisiones con datos incorrectos.</p>
+        <button type="button" className="refresh-btn" onClick={() => loadSummary()} disabled={loading}>Reintentar</button>
+        <button type="button" className="refresh-btn" onClick={() => setPeriod("month")}>Volver al mes actual</button>
+      </section>
+    );
+  }
+
   return (
     <>
+      <section className="panel ceo-period-panel" aria-label="Filtros de período operacional">
+        <div>
+          <span className="section-kicker">PERÍODO OPERACIONAL</span>
+          <p>Jornadas, cumplimiento e incidencias del rango elegido.</p>
+        </div>
+        <label>Período
+          <select value={period} onChange={(event) => setPeriod(event.target.value)}>
+            <option value="today">Hoy</option>
+            <option value="month">Mes actual</option>
+            <option value="range">Rango personalizado</option>
+          </select>
+        </label>
+        {period === "range" && (
+          <>
+            <label>Desde <input type="date" value={rangeFrom} onChange={(event) => setRangeFrom(event.target.value)} /></label>
+            <label>Hasta <input type="date" value={rangeTo} onChange={(event) => setRangeTo(event.target.value)} /></label>
+          </>
+        )}
+        <small>Rango: {summary?.period?.from} al {summary?.period?.to} · actualización: {summary?.system?.generatedAt ? new Date(summary.system.generatedAt).toLocaleString("es-CL", { timeZone: "America/Santiago" }) : "—"}</small>
+      </section>
       <section className="hero-strip panel">
         <div className="hero-strip-left">
           <span className="section-kicker">MR&B CONTROL TOWER</span>
@@ -134,7 +193,7 @@ function DashboardPage({ backendOnline }) {
         <div className="block-header">
           <div>
             <span className="section-kicker">STARKEN · HUB LAS CONDES</span>
-            <h3>Producción mensual de tus móviles</h3>
+            <h3>Producción mensual de tus móviles · {summary?.starkenLasCondes?.month || "—"}</h3>
           </div>
         </div>
 
@@ -197,8 +256,8 @@ function DashboardPage({ backendOnline }) {
               <span className="section-kicker">OPERACIONES</span>
               <h3>Rendimiento por cliente</h3>
             </div>
-            <button className="refresh-btn" onClick={loadSummary}>
-              Actualizar
+            <button className="refresh-btn" onClick={() => loadSummary()} disabled={loading}>
+              {loading ? "Actualizando..." : "Actualizar"}
             </button>
           </div>
 
@@ -213,7 +272,7 @@ function DashboardPage({ backendOnline }) {
                     </p>
                   </div>
                   <div className="dashboard-operation-values">
-                    <span>{item.cumplimiento}%</span>
+                    <span>{item.paquetesAsignados > 0 ? `${item.cumplimiento}%` : "Sin datos"}</span>
                     <small>{item.conProblema} con problema</small>
                   </div>
                 </div>
@@ -228,7 +287,7 @@ function DashboardPage({ backendOnline }) {
           <div className="block-header">
             <div>
               <span className="section-kicker">CUELLO DE BOTELLA</span>
-              <h3>Recruit — disponibilidad de móviles</h3>
+              <h3>Recruit — estado actual (acumulado)</h3>
             </div>
           </div>
 
@@ -283,7 +342,7 @@ function DashboardPage({ backendOnline }) {
             <div className="metric-row">
               <div>
                 <h4>Paquetes afectados</h4>
-                <p>Volumen impactado por incidencias registradas.</p>
+                <p>Volumen impactado por incidencias registradas en el período.</p>
               </div>
               <span className="row-value">{summary?.incidents?.packagesAffected ?? 0}</span>
             </div>
@@ -294,24 +353,29 @@ function DashboardPage({ backendOnline }) {
           <div className="block-header">
             <div>
               <span className="section-kicker">INCIDENCIAS RECIENTES</span>
-              <h3>Qué necesita atención</h3>
+              <h3>Qué necesita atención · incidencias abiertas</h3>
+              <button type="button" className="refresh-btn" onClick={onNavigateToIncidents}>Gestionar incidencias</button>
             </div>
           </div>
 
-          {summary?.incidents?.recent?.length ? (
+          <p className="ceo-priority-note">
+            {summary?.incidents?.withoutRootCause ?? 0} abiertas sin causa raíz ·{" "}
+            {summary?.incidents?.withoutOrigin ?? 0} sin origen determinado.
+          </p>
+          {summary?.incidents?.attention?.length ? (
             <div className="list-stack">
-              {summary.incidents.recent.map((item) => (
+              {summary.incidents.attention.map((item) => (
                 <div className="list-row" key={item._id}>
                   <div>
                     <strong>{item.operacion} · {item.tipo}</strong>
-                    <p>{item.origen} · {item.estado}</p>
+                    <p>{item.severidad} · {item.origen || "Origen no determinado"} · {item.estado}</p>
                   </div>
                   <span className="row-value">{item.impactoMinutos || 0} min</span>
                 </div>
               ))}
             </div>
           ) : (
-            <p className="empty-text">No hay incidencias registradas.</p>
+            <p className="empty-text">Sin incidencias abiertas en este período.</p>
           )}
         </div>
       </section>

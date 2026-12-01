@@ -5,6 +5,8 @@ import PublicRecruitForm from "./modules/recruit/PublicRecruitForm";
 import OperationDaily from "./components/OperationDaily";
 import IncidentsPage from "./components/IncidentsPage";
 import DashboardPage from "./components/DashboardPage";
+import FleetManager from "./components/FleetManager";
+import DeliveryManager from "./components/DeliveryManager";
 import StarkenLasCondesPage from "./components/StarkenLasCondesPage";
 import SmartDispatchPage from "./modules/smart-dispatch/SmartDispatchPage";
 
@@ -65,15 +67,15 @@ async function fetchJson(url) {
 }
 
 async function fetchFirstAvailable(urls) {
+  let lastError;
   for (const url of urls) {
     try {
-      const data = await fetchJson(url);
-      return data;
-    } catch {
-      // Intenta el siguiente endpoint
+      return await fetchJson(url);
+    } catch (error) {
+      lastError = error;
     }
   }
-  return null;
+  throw lastError || new Error("No hay endpoints configurados");
 }
 
 function App() {
@@ -303,7 +305,8 @@ function App() {
     return "pending";
   };
 
-  const renderDashboard = () => (
+  // Vista heredada no montada. Su retirada será un refactor separado del MVP.
+  const LegacyRenderDashboard = () => (
     <>
       <section className="hero-strip panel">
         <div className="hero-strip-left">
@@ -609,7 +612,8 @@ function App() {
     </>
   );
 
-  const renderSimpleView = (title, items, type) => (
+  // Vista de listas heredada y no montada; retirar en refactor posterior aislado.
+  const LegacyRenderSimpleView = (title, items, type) => (
     <section className="panel simple-section">
       <div className="section-header">
         <div>
@@ -776,16 +780,15 @@ function App() {
           </div>
         </header>
 
-        {activeView === "dashboard" && <DashboardPage backendOnline={backendOnline} />}
+        {activeView === "dashboard" && (
+          <DashboardPage backendOnline={backendOnline} onNavigateToIncidents={() => setActiveView("incidents")} />
+        )}
         {activeView === "operations" && <OperationDaily />}
         {activeView === "starken-las-condes" && <StarkenLasCondesPage />}
         {activeView === "smart-dispatch" && <SmartDispatchPage />}
-        {activeView === "deliveries" &&
-          renderSimpleView("Entregas", deliveries, "deliveries")}
-        {activeView === "drivers" &&
-          renderSimpleView("Choferes", drivers, "drivers")}
-        {activeView === "vehicles" &&
-          renderSimpleView("Vehículos", vehicles, "vehicles")}
+        {activeView === "deliveries" && <DeliveryManager />}
+        {activeView === "drivers" && <FleetManager kind="drivers" />}
+        {activeView === "vehicles" && <FleetManager kind="vehicles" />}
         {activeView === "incidents" && <IncidentsPage />}
         {activeView === "recruit" && <RecruitPage />}
         {activeView === "public-recruit" && <PublicRecruitForm />}

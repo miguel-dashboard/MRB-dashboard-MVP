@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { operationsWithHistory } from "../config/operations";
+import { todayInChile, displayStoredDay } from "../utils/operationalDates";
 
 const API_URL = "http://localhost:3001/api/incidents";
 
 const initialForm = {
   operacion: "Chilexpress",
-  fecha: new Date().toLocaleDateString("sv-SE"),
+  fecha: todayInChile(),
   vehiculo: "",
   chofer: "",
   tipo: "Carga atrasada",
@@ -78,7 +80,7 @@ function IncidentsPage() {
       setForm((current) => ({
         ...initialForm,
         operacion: current.operacion,
-        fecha: new Date().toLocaleDateString("sv-SE"),
+        fecha: todayInChile(),
       }));
       setMessage("Incidencia registrada correctamente.");
     } catch (error) {
@@ -128,6 +130,8 @@ function IncidentsPage() {
       setSaving(false);
     }
   }
+
+  const operationOptions = useMemo(() => operationsWithHistory(incidents), [incidents]);
 
   const visibleIncidents = useMemo(() => {
     return incidents.filter((incident) => {
@@ -188,8 +192,9 @@ function IncidentsPage() {
               onChange={(event) => setOperationFilter(event.target.value)}
             >
               <option value="Todas">Todas las operaciones</option>
-              <option value="Chilexpress">Chilexpress</option>
-              <option value="Starken">Starken</option>
+              {operationOptions.map((operation) => (
+                <option key={operation} value={operation}>{operation}</option>
+              ))}
             </select>
 
             <select
@@ -217,10 +222,10 @@ function IncidentsPage() {
         <form className="incident-form" onSubmit={handleSubmit}>
           <label>
             Operación
-            <select name="operacion" value={form.operacion} onChange={updateField}>
-              <option value="Chilexpress">Chilexpress</option>
-              <option value="Starken">Starken</option>
-            </select>
+            <input list="incident-operation-options" name="operacion" value={form.operacion} onChange={updateField} required />
+            <datalist id="incident-operation-options">
+              {operationOptions.map((operation) => <option key={operation} value={operation} />)}
+            </datalist>
           </label>
 
           <label>
@@ -351,7 +356,7 @@ function IncidentsPage() {
                     <span className="incident-operation">{incident.operacion}</span>
                     <h4>{incident.tipo}</h4>
                     <p>
-                      {new Date(incident.fecha).toLocaleDateString("es-CL")} ·{" "}
+                      {displayStoredDay(incident.fecha)} ·{" "}
                       {incident.vehiculo || "Sin móvil"} · {incident.chofer || "Sin chofer"}
                     </p>
                   </div>

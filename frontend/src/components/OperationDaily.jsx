@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
+import { operationsWithHistory } from "../config/operations";
+import { todayInChile, displayStoredDay } from "../utils/operationalDates";
 
 const API_URL = "http://localhost:3001/api/operation-days";
 
 const initialForm = {
   operacion: "Chilexpress",
-  fecha: new Date().toLocaleDateString("sv-SE"),
+  fecha: todayInChile(),
   vehiculo: "",
   chofer: "",
   citado: true,
@@ -74,7 +76,7 @@ function OperationDaily() {
       setForm((current) => ({
         ...initialForm,
         operacion: current.operacion,
-        fecha: new Date().toLocaleDateString("sv-SE"),
+        fecha: todayInChile(),
       }));
       setMessage("Jornada registrada correctamente.");
     } catch (error) {
@@ -83,6 +85,8 @@ function OperationDaily() {
       setSaving(false);
     }
   }
+
+  const operationOptions = useMemo(() => operationsWithHistory(records), [records]);
 
   const visibleRecords = useMemo(() => {
     if (filter === "Todas") return records;
@@ -130,8 +134,9 @@ function OperationDaily() {
             onChange={(event) => setFilter(event.target.value)}
           >
             <option value="Todas">Todas</option>
-            <option value="Chilexpress">Chilexpress</option>
-            <option value="Starken">Starken</option>
+            {operationOptions.map((operation) => (
+              <option key={operation} value={operation}>{operation}</option>
+            ))}
           </select>
         </div>
 
@@ -146,10 +151,10 @@ function OperationDaily() {
         <form className="operation-form" onSubmit={handleSubmit}>
           <label>
             Operación
-            <select name="operacion" value={form.operacion} onChange={updateField}>
-              <option value="Chilexpress">Chilexpress</option>
-              <option value="Starken">Starken</option>
-            </select>
+            <input list="daily-operation-options" name="operacion" value={form.operacion} onChange={updateField} required />
+            <datalist id="daily-operation-options">
+              {operationOptions.map((operation) => <option key={operation} value={operation} />)}
+            </datalist>
           </label>
 
           <label>
@@ -268,7 +273,7 @@ function OperationDaily() {
               ) : (
                 visibleRecords.map((item) => (
                   <tr key={item._id}>
-                    <td>{new Date(item.fecha).toLocaleDateString("es-CL")}</td>
+                    <td>{displayStoredDay(item.fecha)}</td>
                     <td>{item.operacion}</td>
                     <td>{item.vehiculo}</td>
                     <td>{item.chofer || "-"}</td>
