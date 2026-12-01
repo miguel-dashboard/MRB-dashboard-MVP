@@ -90,7 +90,7 @@ async function main() {
       await page.screenshot({ path: path.join(output, "02-jornada-registrada.png"), fullPage: true });
     });
     await record("Dashboard actualiza jornadas, paquetes y cumplimiento del período", async () => {
-      await page.getByRole("button", { name: "Panel de control" }).click();
+      await page.getByRole("button", { name: "Dashboard", exact: true }).click();
       await page.getByText("Jornadas del período").waitFor();
       await page.getByLabel("Período").selectOption("range");
       await page.getByLabel("Desde").fill("2026-11-28");
