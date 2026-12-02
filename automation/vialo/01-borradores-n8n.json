@@ -1,0 +1,78 @@
+{
+  "name": "VIALO 01 - Borradores de captación",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "manual",
+      "name": "Prueba manual",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "schedule",
+      "name": "Cada día 08:00 Chile",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        180
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Modo borrador. No publica, no envía mensajes ni consume créditos.\nconst campaigns = [\n {client:\"Starken\", key:\"starken\", required:10, remaining:null, hubs:\"Pudahuel · Las Condes · San Bernardo · Príncipe de Gales\"},\n {client:\"Chilexpress\", key:\"chilexpress\", required:15, remaining:null, hubs:\"ENEA · San Bernardo\"}\n];\n// Actualizar remaining con cupos confirmados antes de conectar un publicador.\nconst now = new Date();\nconst day = now.toLocaleDateString(\"en-CA\", {timeZone:\"America/Santiago\"});\nreturn campaigns.filter(c=>c.remaining !== 0).map(c=>{\n const quantity = Number.isInteger(c.remaining) && c.remaining > 0 ? c.remaining+\" móviles\" : \"móviles\";\n return {json:{campaign:c.key, initialTarget:c.required, remaining:c.remaining, verifiedSlots:Number.isInteger(c.remaining) && c.remaining>0, approved:false, status:\"borrador\", draftId:day+\"-\"+c.key, channel:\"facebook_instagram\", caption:\"CAPTACIÓN DE TRANSPORTISTAS | \"+c.client+\"\\nBuscamos \"+quantity+\" con furgones y camiones propios.\\nZonas: \"+c.hubs+\"\\nPago por entrega. Postulación sujeta a evaluación y disponibilidad.\\nEnvíanos un mensaje privado con tu comuna, vehículo y disponibilidad.\\nVIALO | Red de transportistas gestionada por MR&B.\\n#VIALO #TransportistasChile #Logistica #\"+c.client}};\n});\n"
+      },
+      "id": "drafts",
+      "name": "Preparar borradores (sin publicar)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        280,
+        80
+      ]
+    }
+  ],
+  "connections": {
+    "Prueba manual": {
+      "main": [
+        [
+          {
+            "node": "Preparar borradores (sin publicar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cada día 08:00 Chile": {
+      "main": [
+        [
+          {
+            "node": "Preparar borradores (sin publicar)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Santiago"
+  }
+}
