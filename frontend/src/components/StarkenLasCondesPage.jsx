@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { todayInChile, displayStoredDay, storedDayKey } from "../utils/operationalDates";
 
-const API_URL = "http://localhost:3001/api/starken-las-condes";
+const API_URL = "/api/starken-las-condes";
 
 const today = todayInChile;
 const currentMonth = () => today().slice(0, 7);

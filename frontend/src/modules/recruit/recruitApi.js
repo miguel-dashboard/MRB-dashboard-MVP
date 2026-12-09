@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:3001/api/recruit/applicants";
+const API_BASE = "/api/recruit/applicants";
 
 async function requestJson(url, options) {
   const response = await fetch(url, options);

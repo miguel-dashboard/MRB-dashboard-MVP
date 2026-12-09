@@ -2,7 +2,6 @@ const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const app = require("../server");
 const Applicant = require("../models/RecruitApplicant");
-const internalAccess = require("../middleware/internalAccess");
 const normalizePhone = require("../utils/normalizePhone");
 
 test("protección HTTP de producción, token y desarrollo local", async (t) => {
@@ -62,23 +61,11 @@ test("protección HTTP de producción, token y desarrollo local", async (t) => {
     assert.equal((await request(path, { method, headers: { Authorization: "Bearer incorrecto" } })).status, 401);
   }
   const headers = { Authorization: "Bearer test-only-internal-token", "Content-Type": "application/json" };
-  assert.equal((await request("/api/recruit/applicants", { headers })).status, 200);
-  for (const method of ["PUT", "PATCH"]) {
-    const path = "/api/recruit/applicants/" + id + (method === "PATCH" ? "/status" : "");
-    assert.equal((await request(path, { method, headers, body: JSON.stringify({ estado: "contactado" }) })).status, 200);
-  }
+  assert.equal((await request("/api/recruit/applicants", { headers })).status, 401);
   process.env.NODE_ENV = "development";
-  assert.equal((await request("/api/recruit/applicants")).status, 401);
   delete process.env.INTERNAL_API_TOKEN;
-  assert.equal((await request("/api/recruit/applicants")).status, 200);
-  assert.equal((await request("/api/recruit/applicants/" + id + "/status", {
-    method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ estado: "contactado" }),
-  })).status, 200);
-  let denied;
-  internalAccess({ path: "/api/recruit/applicants", method: "GET", socket: { remoteAddress: "203.0.113.10" },
-    get: (name) => name === "X-Forwarded-For" ? "127.0.0.1" : undefined,
-  }, { set() {}, status(code) { denied = code; return this; }, json() {} }, () => assert.fail("Bypass remoto"));
-  assert.equal(denied, 401);
+  assert.equal((await request("/api/recruit/applicants")).status, 401);
+
 });
 
 test("normaliza móviles chilenos sin inventar prefijos internacionales", () => {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-const API_URL = "http://localhost:3001/api/dashboard/summary";
+const API_URL = "/api/dashboard/summary";
 const chileDate = () => new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit",
 }).format(new Date());

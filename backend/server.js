@@ -18,17 +18,23 @@ const smartDispatchRoutes = require("./models/routes/smartDispatchRoutes");
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+app.set("case sensitive routing", true);
+if (process.env.PANEL_TRUSTED_PROXY) app.set("trust proxy", process.env.PANEL_TRUSTED_PROXY);
+const path = require("node:path");
+const panelDist = path.resolve(__dirname, "../frontend/dist");
+app.get("/", (req, res) => res.json({ message: "API MR&B funcionando correctamente" }));
+app.get("/login", (req, res) => res.sendFile(path.join(panelDist, "index.html")));
+app.use("/assets", express.static(path.join(panelDist, "assets")));
+const publicCors = cors({ methods: ["POST"], allowedHeaders: ["Content-Type", "Idempotency-Key"] });
+const publicEndpoint = "/api/recruit/applicants";
+app.options(publicEndpoint, (req, res, next) =>
+  req.path === publicEndpoint && req.get("Access-Control-Request-Method") === "POST"
+    ? publicCors(req, res, next) : next());
+app.post(publicEndpoint, (req, res, next) => req.path === publicEndpoint ? next() : next("route"),
+  publicCors, express.json({ limit: "16kb" }), require("./controllers/recruitApplicantController").createRecruitApplicant);
 app.use(internalAccess);
-app.use(cors());
-app.use("/api/recruit/applicants", (req, res, next) => {
-  if (req.method === "POST" && req.path === "/") return express.json({ limit: "16kb" })(req, res, next);
-  return next();
-});
+app.get("/panel", (req, res) => res.sendFile(path.join(panelDist, "index.html")));
 app.use(express.json());
-
-app.get("/", (req, res) => {
-  res.json({ message: "API MR&B funcionando correctamente" });
-});
 
 app.use("/api/deliveries", deliveryRoutes);
 app.use("/api/drivers", driverRoutes);

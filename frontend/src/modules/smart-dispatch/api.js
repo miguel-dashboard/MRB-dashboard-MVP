@@ -1,5 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || "http://localhost:3001/api")
-  .replace(/\/$/, "");
+const API_BASE = "/api";
 
 // This boundary can also be used by a future barcode camera or roster importer.
 export async function dispatchRequest(path = "", options = {}) {

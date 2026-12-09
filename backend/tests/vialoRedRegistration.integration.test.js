@@ -13,9 +13,10 @@ test("VIALO Red: HTTP y Mongo temporal, con autorización interna existente", {s
   assert.ok(parsed.port&&parsed.port!=="27017");
   assert.match(parsed.pathname,/^\/vialo_red_qa_[a-z0-9]+$/);
   assert.equal(parsed.username+parsed.password+parsed.search,"");
-  const token=randomBytes(32).toString("hex");
-  const previous=new Map(Object.keys({INTERNAL_API_TOKEN:1,VIALO_IDEMPOTENCY_SECRET:1}).map(key=>[key,process.env[key]]));
-  process.env.INTERNAL_API_TOKEN=token;
+  const password=randomBytes(32).toString("hex");
+  const previous=new Map(Object.keys({SESSION_SECRET:1,PANEL_ORIGIN:1,NODE_ENV:1,VIALO_IDEMPOTENCY_SECRET:1}).map(key=>[key,process.env[key]]));
+  process.env.SESSION_SECRET=randomBytes(32).toString("hex");
+  process.env.NODE_ENV="test";
   process.env.VIALO_IDEMPOTENCY_SECRET=randomBytes(32).toString("hex");
   t.after(async()=>{
     for(const [key,value] of previous) { if(value===undefined) delete process.env[key]; else process.env[key]=value; }
@@ -29,6 +30,14 @@ test("VIALO Red: HTTP y Mongo temporal, con autorización interna existente", {s
   });
   t.after(()=>new Promise(resolve=>server.close(resolve)));
   const url="http://127.0.0.1:"+server.address().port+"/api/recruit/applicants";
+  const origin=new URL(url).origin;
+  process.env.PANEL_ORIGIN=origin;
+  const username=randomUUID();
+  await require("../models/Operator").provision(username,"reclutador",password);
+  const login=await fetch(origin+"/api/session/login",{method:"POST",
+    headers:{Origin:origin,"Content-Type":"application/json"},body:JSON.stringify({username,password})});
+  assert.equal(login.status,200);
+  const cookie=login.headers.get("set-cookie").split(";")[0];
   const dto={modoRegistro:"red",aceptaAvisoPrivacidad:true,tipoTitular:"persona",nombre:"Titular QA",
     telefono:"+56910101010",comuna:"Santiago",tipoVehiculo:"camion_3_4",carroceria:"cerrada",capacidadKg:1800,
     cantidadUnidades:1,zonasCobertura:["San Bernardo"],estadoDisponibilidad:"disponible",disponibleDesde:"2026-12-15"};
@@ -36,7 +45,7 @@ test("VIALO Red: HTTP y Mongo temporal, con autorización interna existente", {s
   const send=async (method, sub, payload, opts={})=>{
     const headers={};
     if(opts.key)headers["Idempotency-Key"]=opts.key;
-    if(opts.auth)headers.Authorization="Bearer "+token;
+    if(opts.auth){headers.Cookie=cookie;headers.Origin=origin;}
     if(payload!==undefined)headers["Content-Type"]="application/json";
     const response=await fetch(url+sub,{method,headers,...(payload===undefined?{}:{body:JSON.stringify(payload)})});
     return {code:response.status,value:await response.json()};
