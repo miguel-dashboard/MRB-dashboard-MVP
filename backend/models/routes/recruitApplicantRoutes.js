@@ -5,6 +5,7 @@ const {
   createRecruitApplicant,
   updateRecruitApplicant,
   updateRecruitApplicantStatus,
+  revokeVialoRedConsent,
 } = require("../../controllers/recruitApplicantController");
 
 const router = express.Router();
@@ -23,5 +24,6 @@ router.put("/:id", updateRecruitApplicant);
 
 // Actualizar estado de un postulante Recruit
 router.patch("/:id/status", updateRecruitApplicantStatus);
+router.patch("/:id/consentimiento-oportunidades", revokeVialoRedConsent);
 
 module.exports = router;

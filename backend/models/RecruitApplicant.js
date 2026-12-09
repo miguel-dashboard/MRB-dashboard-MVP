@@ -13,6 +13,30 @@ const applicantStatuses = [
 
 const recruitApplicantSchema = new mongoose.Schema(
   {
+    // Comprobante opaco: no se devuelve en consultas ni cambia al editar postulaciones.
+    vialoSubmissionTag: { type: String, select: false, immutable: true },
+    // La red general no forma parte de una campaña ni de un pipeline histórico.
+    modoRegistro: { type: String, enum: ["red", "postulacion"], immutable: true },
+    etiquetaRegistro: { type: String, enum: ["VIALO_RED"], immutable: true },
+    tipoTitular: { type: String, enum: ["persona", "empresa"] },
+    nombreEmpresa: { type: String, trim: true, maxlength: 120 },
+    capacidadKg: { type: Number, min: 1, max: 100000 },
+    carroceria: { type: String, enum: ["cerrada", "abierta", "refrigerada", "plana", "furgon", "otra"] },
+    cantidadUnidades: { type: Number, min: 1, max: 250 },
+    zonasCobertura: { type: [String], default: undefined },
+    zonasCoberturaClaves: { type: [String], default: undefined, select: false },
+    estadoDisponibilidad: { type: String, enum: ["disponible", "no_disponible"] },
+    disponibleDesde: { type: String },
+    disponibilidadDeclaradaEn: { type: Date },
+    estadoDocumentacionRed: { type: String, enum: ["no_verificada"] },
+    aceptaAvisoPrivacidad: { type: Boolean, immutable: true },
+    avisoPrivacidadVersion: { type: String, immutable: true },
+    avisoPrivacidadAceptadoEn: { type: Date, immutable: true },
+    consentimientoOportunidades: { type: Boolean },
+    consentimientoOportunidadesFinalidad: { type: String, immutable: true },
+    consentimientoOportunidadesVersion: { type: String, immutable: true },
+    consentimientoOportunidadesOtorgadoEn: { type: Date, immutable: true },
+    consentimientoOportunidadesRevocadoEn: { type: Date },
     nombre: {
       type: String,
       required: true,

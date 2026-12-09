@@ -4,7 +4,8 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
-const { spawn } = require("node:child_process");
+const { randomBytes, randomUUID } = require("node:crypto");
+const { spawnSync, spawn } = require("node:child_process");
 const { chromium } = require("playwright");
 
 const root = path.resolve(__dirname, "../..");
@@ -51,9 +52,15 @@ async function main() {
     throw new Error("Este test E2E solo se permite en runners de CI aislados");
   }
   fs.mkdirSync(output, { recursive: true });
+  const username = randomUUID();
+  const password = randomBytes(32).toString("hex");
+  const provision = spawnSync(process.execPath, ["backend/scripts/provision-operator.js", username, "administrador"], {
+    cwd: root, env: { ...process.env, MONGODB_URI: QA_URI }, input: password,
+  });
+  assert.equal(provision.status, 0, "No se pudo crear el operador QA");
   const backend = start(path.join(root, "backend/server.js"), [], {
     MONGODB_URI: QA_URI, NODE_ENV: "development", INTERNAL_API_TOKEN: "",
-    PORT: "3001",
+    PANEL_ORIGIN: "http://127.0.0.1:5173", SESSION_SECRET: randomBytes(32).toString("hex"), PORT: "3001",
   });
   const frontend = start(path.join(root, "frontend/node_modules/vite/bin/vite.js"),
     ["frontend", "--host", "127.0.0.1", "--port", "5173", "--strictPort"], {});
@@ -72,6 +79,9 @@ async function main() {
 
     await record("El Dashboard CEO abre sin errores y muestra el backend conectado", async () => {
       await page.goto("http://127.0.0.1:5173/", { waitUntil: "networkidle" });
+      await page.getByLabel("Usuario", { exact: true }).fill(username);
+      await page.getByLabel("Contraseña").fill(password);
+      await page.getByRole("button", { name: "Iniciar sesión" }).click();
       await page.getByText("Jornadas del período").waitFor();
       assert.equal((await page.locator(".sidebar-status").innerText()).includes("Online"), true);
       await page.screenshot({ path: path.join(output, "01-dashboard-vacio.png"), fullPage: true });

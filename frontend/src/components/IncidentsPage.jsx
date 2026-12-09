@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { operationsWithHistory } from "../config/operations";
 import { todayInChile, displayStoredDay } from "../utils/operationalDates";
 
-const API_URL = "http://localhost:3001/api/incidents";
+const API_URL = "/api/incidents";
 
 const initialForm = {
   operacion: "Chilexpress",

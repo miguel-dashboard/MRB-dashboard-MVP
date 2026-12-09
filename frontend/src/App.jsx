@@ -10,7 +10,7 @@ import DeliveryManager from "./components/DeliveryManager";
 import StarkenLasCondesPage from "./components/StarkenLasCondesPage";
 import SmartDispatchPage from "./modules/smart-dispatch/SmartDispatchPage";
 
-const API_BASE = "http://localhost:3001/api";
+const API_BASE = "/api";
 
 const menuItems = [
   { id: "dashboard", label: "Dashboard" },
@@ -78,8 +78,9 @@ async function fetchFirstAvailable(urls) {
   throw lastError || new Error("No hay endpoints configurados");
 }
 
-function App() {
-  const [activeView, setActiveView] = useState("dashboard");
+function App({ role, onLogout }) {
+  const admin = role === "administrador";
+  const [activeView, setActiveView] = useState(admin ? "dashboard" : "recruit");
   const [deliveries, setDeliveries] = useState([]);
   const [drivers, setDrivers] = useState([]);
   const [vehicles, setVehicles] = useState([]);
@@ -87,8 +88,8 @@ function App() {
   const [backendOnline, setBackendOnline] = useState(true);
 
   useEffect(() => {
-    loadData();
-  }, []);
+    if (admin) loadData();
+  }, [admin]);
 
   async function loadData() {
     setLoading(true);
@@ -742,7 +743,7 @@ function App() {
         </div>
 
         <nav className="sidebar-nav">
-          {menuItems.map((item) => (
+          {menuItems.filter(item => admin || item.id === "recruit").map((item) => (
             <button
               key={item.id}
               className={`nav-item ${activeView === item.id ? "active" : ""}`}
@@ -751,6 +752,7 @@ function App() {
               {item.label}
             </button>
           ))}
+          <button className="nav-item" onClick={onLogout}>Cerrar sesión</button>
         </nav>
 
         <div className="sidebar-status panel">

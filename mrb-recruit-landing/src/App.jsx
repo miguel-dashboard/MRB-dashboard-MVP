@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react"
+import { useMemo, useRef, useState } from "react"
+import NetworkForm from "./NetworkForm.jsx"
 import "./index.css"
 
 const campaigns = [
@@ -11,7 +12,10 @@ const initial = { nombre: "", telefono: "", comuna: "", tipoVehiculo: "", campai
 
 function getTracking() {
   const p = new URLSearchParams(window.location.search)
-  const get = (key) => (p.get(key) || "").slice(0, 160)
+  const get = (key) => {
+    const value = p.get(key) || ""
+    return value.trim().length <= 160 ? value : ""
+  }
   const utmSource = get("utm_source"), utmMedium = get("utm_medium"), utmCampaign = get("utm_campaign"), utmContent = get("utm_content")
   const hint = [get("operacion"), get("operation"), utmCampaign].join(" ").toLowerCase()
   const campaign = campaigns.find(c => hint.includes(c.key))?.key || ""
@@ -34,22 +38,34 @@ function apiEndpoint() {
 }
 
 function App() {
-  const tracking = useMemo(getTracking, [])
+  const tracking = useMemo(() => getTracking(), [])
   const [form, setForm] = useState({ ...initial, campaign: tracking.campaign })
   const [status, setStatus] = useState("idle")
   const [message, setMessage] = useState("")
+  const [canStartNew, setCanStartNew] = useState(false)
+  const attempt = useRef(null)
+  const busy = useRef(false)
   const selected = campaigns.find(c => c.key === form.campaign)
   const setField = (e) => {
+    if (busy.current) return
     const { name, type, value, checked } = e.target
     setForm(prev => ({ ...prev, [name]: type === "checkbox" ? checked : value, ...(name === "campaign" ? { hub: "" } : {}) }))
   }
   function choose(campaign) {
+    if (busy.current) return
     setForm(prev => ({ ...prev, campaign, hub: "" }))
     document.getElementById("postula")?.scrollIntoView({ behavior: "smooth" })
   }
+  function startNewAttempt() {
+    if (busy.current) return
+    attempt.current = null
+    setCanStartNew(false)
+    setStatus("idle")
+    setMessage("Nuevo intento iniciado. Revisa tus datos antes de enviarlo.")
+  }
   async function submit(e) {
     e.preventDefault()
-    if (status === "sending") return
+    if (busy.current) return
     const phone = form.telefono.replace(/[\s()-]/g, "")
     const endpoint = apiEndpoint()
     if (!endpoint) { setStatus("error"); setMessage("El formulario aún no está habilitado. Escríbenos por Instagram @vialo.cl."); return }
@@ -57,29 +73,60 @@ function App() {
       setStatus("error"); setMessage("Revisa los campos obligatorios y tu número celular chileno."); return
     }
     const operacion = selected.key === "starken" ? "Starken - Hub " + form.hub : "Chilexpress"
+    const payload = JSON.stringify({
+      nombre: form.nombre.trim(), telefono: phone, comuna: form.comuna.trim(),
+      tipoVehiculo: form.tipoVehiculo, operacion, disponibilidad: form.disponibilidad,
+      observacion: ["VIALO | Centro: " + form.hub, "Consentimiento de contacto para evaluación: sí", form.observacion.trim()].filter(Boolean).join(" | "),
+      campaignName: tracking.utmCampaign || "vialo_" + selected.key + "_captacion",
+      fuente: tracking.fuente, utmSource: tracking.utmSource, utmMedium: tracking.utmMedium,
+      utmCampaign: tracking.utmCampaign, utmContent: tracking.utmContent
+    })
+    if (attempt.current && attempt.current.payload !== payload) {
+      setStatus("error"); setCanStartNew(true)
+      setMessage("Cambiaste datos de un envío sin confirmar. Restáuralos para reintentar o inicia una postulación nueva solo si corresponde.")
+      return
+    }
+    if (!attempt.current) {
+      const key = globalThis.crypto?.randomUUID?.()
+      if (!key) {
+        setStatus("error"); setMessage("Para enviar con seguridad, abre este formulario en una conexión segura.")
+        return
+      }
+      // Memoria del formulario, no localStorage ni registro de datos personales.
+      attempt.current = { key, payload }
+    }
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), 15000)
+    busy.current = true
+    setCanStartNew(false)
     setStatus("sending"); setMessage("Enviando…")
     try {
       const response = await fetch(endpoint, {
-        method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
-        body: JSON.stringify({
-          nombre: form.nombre.trim(), telefono: phone, comuna: form.comuna.trim(),
-          tipoVehiculo: form.tipoVehiculo, operacion, disponibilidad: form.disponibilidad,
-          observacion: ["VIALO | Centro: " + form.hub, "Consentimiento de contacto para evaluación: sí", form.observacion.trim()].filter(Boolean).join(" | "),
-          campaignName: tracking.utmCampaign || "vialo_" + selected.key + "_captacion",
-          fuente: tracking.fuente, utmSource: tracking.utmSource, utmMedium: tracking.utmMedium,
-          utmCampaign: tracking.utmCampaign, utmContent: tracking.utmContent
-        })
+        method: "POST", headers: { "Content-Type": "application/json", "Idempotency-Key": attempt.current.key },
+        signal: controller.signal, body: payload
       })
+      if (response.status === 400) {
+        attempt.current = null
+        setStatus("error"); setMessage("No se aceptó el formulario. Revisa tus datos antes de volver a enviarlo.")
+        return
+      }
+      if (response.status === 409) {
+        setStatus("error"); setCanStartNew(true)
+        setMessage("Este envío no coincide con la postulación registrada. Inicia otra solo si corresponde.")
+        return
+      }
       if (!response.ok) throw new Error("No se confirmó el registro")
       const data = await response.json()
       if (!data?.applicant?._id) throw new Error("Respuesta sin identificador")
+      attempt.current = null
       setStatus("success"); setMessage("¡Postulación recibida! El equipo revisará tus antecedentes y te contactará si existe compatibilidad.")
       setForm({ ...initial, campaign: tracking.campaign })
     } catch {
-      setStatus("error"); setMessage("No pudimos confirmar el registro. Antes de repetirlo, consulta por Instagram @vialo.cl.")
-    } finally { clearTimeout(timeout) }
+      setStatus("error"); setMessage("No pudimos confirmar el registro. Puedes reintentar este mismo envío sin duplicar la postulación.")
+    } finally {
+      clearTimeout(timeout)
+      busy.current = false
+    }
   }
   return (
     <div className="vialo">
@@ -88,12 +135,16 @@ function App() {
         <section className="shell hero-grid" id="inicio">
           <div><span className="eyebrow">RED DE TRANSPORTISTAS · CHILE</span><h1>Tu vehículo.<br/>Tu próxima oportunidad.</h1>
             <p>Buscamos furgones y camiones propios para operaciones de distribución en Santiago. Pago por entrega.</p>
-            <a className="button primary" href="#operaciones">Ver oportunidades</a>
+            <div className="hero-actions">
+              <a className="button primary" href="#red">Quiero integrar la red de transportistas</a>
+              <a className="button campaign-link" href="#operaciones">Ver oportunidades</a>
+            </div>
           </div>
           <aside className="hero-panel"><span className="eyebrow">CONVOCATORIA INICIAL</span><strong className="big">25</strong><p>móviles requeridos entre Starken y Chilexpress. Cupos sujetos a confirmación.</p></aside>
         </section>
       </header>
       <main className="shell">
+        <NetworkForm endpoint={apiEndpoint()}/>
         <section id="operaciones" className="section"><span className="eyebrow">CAPTACIÓN</span><h2>Elige tu operación</h2>
           <div className="campaigns">{campaigns.map(c => <article className="campaign" key={c.key}><span className="eyebrow">REQUERIMIENTO INICIAL</span><h3>{c.name}</h3><strong className="count">{c.target} móviles</strong><p>{c.hubs.join(" · ")}</p><p>Furgones y camiones propios · Pago por entrega</p><button className="button primary" type="button" onClick={() => choose(c.key)}>Postular a {c.name}</button></article>)}</div>
         </section>
@@ -110,6 +161,7 @@ function App() {
             <label className="wide">Detalles del vehículo (opcional)<textarea name="observacion" rows={3} maxLength={500} value={form.observacion} onChange={setField} placeholder="Marca, modelo y capacidad de carga"/></label>
             <label className="wide consent"><input name="consent" type="checkbox" required checked={form.consent} onChange={setField}/> Autorizo a Transportes MR&B SpA a usar estos datos para evaluar mi postulación y contactarme por teléfono o WhatsApp. Puedo solicitar su eliminación mediante @vialo.cl.</label>
             <button className="button primary wide" disabled={status === "sending"}>{status === "sending" ? "Enviando…" : "Enviar postulación"}</button>
+            {canStartNew && <button className="button wide" type="button" onClick={startNewAttempt}>Iniciar una postulación nueva</button>}
             {message && <p role="status" className={"wide message " + status}>{message}</p>}
           </form>
         </section>

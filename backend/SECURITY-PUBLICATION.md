@@ -1,13 +1,11 @@
-# Publicación temporal de Recruit
+# Acceso de operadores
 
-- Configurar NODE_ENV=production explícitamente en el servicio antes de exponerlo. Sin token, las rutas privadas permanecen bloqueadas en producción.
-- INTERNAL_API_TOKEN es opcional: si se necesita acceso administrativo servidor a servidor, configurar un valor aleatorio de alta entropía en el gestor de secretos del hosting. Enviar Authorization: Bearer <token> exclusivamente desde herramientas internas o un proxy privado. Nunca incluirlo en React, VITE, URLs ni repositorio.
-- Público: GET /, POST /api/recruit/applicants y preflight OPTIONS para ese POST. JSON limitado a 16 KB. Cualquier otra ruta requiere token en producción, incluidas rutas futuras.
-- Desarrollo: NODE_ENV ausente o development, sin token, permite conexiones de loopback para el dashboard local. Con token configurado se exige autorización también localmente. No publicar con NODE_ENV de desarrollo: un proxy local podría hacer que conexiones externas lleguen desde loopback.
-- Publicar la landing estática y solo las rutas públicas mediante proxy HTTPS. No publicar Control Tower. Restringir el puerto directo del backend por firewall/red privada para impedir elusión del proxy. No reenviar tokens internos desde el proxy público.
-- La URL pública va en VITE_RECRUIT_API_URL y requiere reconstruir la landing. Esa URL no es un secreto.
-- El dashboard local conserva sus URLs y no recibe token. Para acceder al backend de producción, usar un canal privado separado; el dashboard en localhost no obtiene una excepción contra el backend remoto.
-- Verificar desde Internet que GET/PUT/PATCH/DELETE de Recruit y operaciones no devuelvan datos ni alteren registros; verificar que el POST sí funcione. Reiniciar backend para cargar cambios.
-- Pendiente: limitación de frecuencia del POST en proxy/hosting, verificación integrada con MongoDB, y posterior login con sesiones/cookies seguras. El token temporal no aporta identidad individual ni permisos por usuario.
+El panel compilado se sirve desde Express en /panel. Una visita sin sesión redirige a /login. La API y el navegador usan el mismo origen. El rol administrador accede a las operaciones y a Recruit. El rol reclutador accede al panel y a las fichas de Recruit. El servidor consulta la cuenta y su rol en MongoDB en cada petición privada. El POST público exacto /api/recruit/applicants sigue disponible desde la landing VIALO.
 
-Pruebas: node --test backend/tests/*.test.js desde la raíz. El guardado de MongoDB se simula; no se crean postulantes reales.
+Configurar MONGODB_URI, PANEL_ORIGIN (origen HTTPS exacto, sin barra final), SESSION_SECRET (secreto aleatorio de al menos 32 bytes) y NODE_ENV=production. Conservar VIALO_IDEMPOTENCY_SECRET. Compilar frontend con npm ci y npm run build antes de iniciar backend/server.js. El navegador recibe una cookie de sesión HttpOnly, SameSite=Strict y Secure. Solo test y development permiten HTTP en localhost o 127.0.0.1. Tras un proxy TLS, restringir el acceso directo a Express y configurar PANEL_TRUSTED_PROXY con la dirección o subred exacta del proxy que sobrescribe X-Forwarded-Proto. Mantener la API y el panel en el mismo origen.
+
+El límite absoluto predeterminado de sesión es ocho horas. SESSION_TTL_SECONDS acepta entre 1 y 86400. El cierre elimina la sesión de MongoDB. Las escrituras con sesión y el login exigen el Origin configurado. El límite de login es de diez intentos fallidos por IP cada quince minutos por proceso. Para múltiples réplicas, configurar un limitador compartido en el ingreso o un almacén compartido antes de habilitarlas.
+
+Aprovisionar desde un proceso privado con acceso a MongoDB. Pasar la contraseña por una tubería desde el gestor de secretos a `node backend/scripts/provision-operator.js USUARIO administrador` o usar el rol `reclutador`. El comando crea una cuenta única. Se requieren al menos 12 caracteres y como máximo 72 bytes. Usar cuentas individuales y retirar el acceso eliminando la cuenta o cambiando su rol en el almacén privado.
+
+INTERNAL_API_TOKEN es opcional y solo autoriza integraciones servidor a servidor de operaciones en las familias de rutas enumeradas en internalAccess.js. El acceso privado de Recruit requiere sesión individual. Mantener las credenciales fuera de VITE, URLs y bundles.

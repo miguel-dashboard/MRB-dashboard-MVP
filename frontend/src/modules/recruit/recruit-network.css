@@ -1,0 +1,35 @@
+.recruit-view { display: grid; gap: 14px; min-width: 0; }
+.recruit-view-switch { display: flex; flex-wrap: wrap; gap: 10px; padding: 12px; }
+.recruit-view-option {
+  min-height: 44px; padding: 9px 13px; background: #172b40; border: 1px solid #4b647c;
+  border-radius: 8px; color: #e6f3ff; font: inherit; font-weight: 650; cursor: pointer;
+}
+.recruit-view-option[aria-pressed="true"] { background: #9ed8ff; color: #081d31; border-color: #9ed8ff; }
+.recruit-view-option:focus-visible, .recruit-network-table:focus-visible { outline: 2px solid #9ed8ff; outline-offset: 2px; }
+.recruit-network { min-width: 0; }
+.recruit-network-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.recruit-network-kpis .recruit-kpi-card { min-width: 0; }
+.recruit-network-kpis small, .recruit-network-source, .recruit-network-table td small {
+  display: block; color: #bacde0; font-size: 0.82rem; line-height: 1.45;
+}
+.recruit-network-source { margin: 10px 0 15px; }
+.recruit-network-table { overflow-x: auto; }
+.recruit-network-table td small { margin-top: 4px; }
+.recruit-network-table td { max-width: 240px; white-space: normal; overflow-wrap: anywhere; }
+.recruit-network-table .recruit-followup-badge { white-space: normal; }
+@media (max-width: 750px) {
+  .recruit-network-kpis { grid-template-columns: 1fr; }
+  .recruit-view-option { flex: 1 1 12rem; }
+}
+
+.recruit-network-table .recruit-table { width: 100%; min-width: 990px; table-layout: fixed; }
+.recruit-network-table th { white-space: normal; }
+
+.recruit-network-weight { display: flex; flex-direction: column; flex: 1 1 210px; gap: 6px; min-width: 0; }
+.recruit-network-weight span { color: #bacde0; font-size: 0.75rem; font-weight: 650; }
+.recruit-network-weight input {
+  box-sizing: border-box; width: 100%; min-height: 36px; padding: 7px 11px;
+  border: 1px solid #3e5775; border-radius: 8px; color: #e6f3ff; background: #101b33; font: inherit;
+}
+.recruit-network-weight input:focus-visible { outline: 2px solid #9ed8ff; outline-offset: 2px; }
+.recruit-network-weight input[aria-invalid="true"] { border-color: #eea3a3; }

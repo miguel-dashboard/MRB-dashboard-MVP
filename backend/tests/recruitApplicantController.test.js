@@ -69,8 +69,9 @@ test("ignora campos internos, desconocidos y otros atributos del modelo", async 
     lastWhatsappMessageAt: "2026-01-01", campaignId: "interno", createdAt: "2000-01-01",
     updatedAt: "2000-01-01", _id: "000000000000000000000001", __v: 99,
     rut: "no solicitado", email: "no-solicitado@example.test", tieneVehiculo: true,
-    tipoLicencia: "A5", zonasDisponibles: ["otra"], utmSource: "inyectado",
-    utmMedium: "inyectado", utmCampaign: "inyectado", utmContent: "inyectado",
+    tipoLicencia: "A5", zonasDisponibles: ["otra"], utmTerm: "etiqueta fuera del contrato",
+    consentimientoOportunidades: true, aceptaAvisoPrivacidad: true,
+    avisoPrivacidadVersion: "no confiable", consentimientoOportunidadesOtorgadoEn: "2026-01-01",
   };
   const { statusCode, saved } = await submit(t, { ...landing, ...injected });
   assert.equal(statusCode, 201);
@@ -91,6 +92,40 @@ test("ignora campos internos, desconocidos y otros atributos del modelo", async 
   assert.equal(saved.prioridad, "media");
   assert.equal(saved.proximaAccion, "Contactar postulante");
   assert.ok(saved.fechaProximaAccion instanceof Date);
+});
+
+test("conserva cuatro UTM de campaña como etiquetas declaradas sin cambiar fuente ni permisos", async (t) => {
+  const tags = {
+    utmSource: "  instagram ", utmMedium: "organic", utmCampaign: "Chilexpress: Refuerzo RM",
+    utmContent: "camión_3-4.v1",
+  };
+  const { statusCode, saved } = await submit(t, {
+    ...landing, ...tags, utmTerm: "no admitida", whatsappOptIn: true,
+    consentimientoOportunidades: true, prioridad: "alta", asignadoA: "privilegio",
+  });
+  assert.equal(statusCode, 201);
+  for (const [field, value] of Object.entries(tags)) assert.equal(saved[field], value.trim());
+  assert.equal(saved.utmTerm, undefined);
+  assert.equal(saved.fuente, "manual");
+  assert.equal(saved.whatsappOptIn, false);
+  assert.equal(saved.consentimientoOportunidades, undefined);
+  assert.equal(saved.prioridad, "media");
+  assert.equal(saved.asignadoA, "Coordinación Chilexpress");
+});
+
+test("omite solo etiquetas UTM inválidas sin perder una postulación válida", async (t) => {
+  const validLimit = "x".repeat(160);
+  const valid = await submit(t, { ...landing, utmCampaign: validLimit, utmMedium: "organic" });
+  assert.equal(valid.statusCode, 201);
+  assert.equal(valid.saved.utmCampaign, validLimit);
+  for (const bad of [null, 2, true, {}, ["instagram"], "", "   ", "x".repeat(161),
+    "refuerzo<Q1>", "campaña\nindeseada", "canal\u200b", "email@example.test"]) {
+    const result = await submit(t, { ...landing, utmCampaign: bad, utmMedium: "organic" });
+    assert.equal(result.statusCode, 201);
+    assert.equal(result.saved.utmCampaign, "", JSON.stringify(bad));
+    assert.equal(result.saved.utmMedium, "organic");
+    assert.equal(result.saved.estado, "nuevo");
+  }
 });
 
 test("mantiene las validaciones de teléfono y fuente del modelo", async (t) => {

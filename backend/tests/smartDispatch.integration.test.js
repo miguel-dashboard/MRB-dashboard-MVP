@@ -17,7 +17,8 @@ test("Smart Dispatch: HTTP y persistencia real en MongoDB aislado", {
   const previousEnv = process.env.NODE_ENV;
   const previousToken = process.env.INTERNAL_API_TOKEN;
   process.env.NODE_ENV = "development";
-  delete process.env.INTERNAL_API_TOKEN;
+  const serviceToken = require("node:crypto").randomBytes(32).toString("hex");
+  process.env.INTERNAL_API_TOKEN = serviceToken;
   let server;
   t.after(async () => {
     if (server) await new Promise(resolve => server.close(resolve));
@@ -38,7 +39,7 @@ test("Smart Dispatch: HTTP y persistencia real en MongoDB aislado", {
   const request = async (method, path = "", body) => {
     const response = await fetch(base + path, {
       method,
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + serviceToken },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     // El parser JSON global de Express rechaza primitivas antes del controlador.
@@ -166,6 +167,7 @@ test("Smart Dispatch: HTTP y persistencia real en MongoDB aislado", {
 
   await t.test("Smart Dispatch conserva la protección interna de producción", async () => {
     process.env.NODE_ENV = "production";
+    delete process.env.INTERNAL_API_TOKEN;
     for (const [method, path, body] of [
       ["GET", ""], ["POST", "", header], ["GET", `/${day._id}`],
       ["PATCH", `/${day._id}`, { chofer: "No autorizado" }],
@@ -173,6 +175,7 @@ test("Smart Dispatch: HTTP y persistencia real en MongoDB aislado", {
       ["POST", `/${day._id}/scans`, { codigo: "0004", bulto: 1 }],
     ]) assert.equal((await request(method, path, body)).status, 401);
     process.env.NODE_ENV = "development";
+    process.env.INTERNAL_API_TOKEN = serviceToken;
     assert.equal((await request("GET", `/${day._id}`)).body.chofer, header.chofer);
   });
 });

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { operationsWithHistory } from "../config/operations";
 import "./DeliveryManager.css";
 
-const API_URL = "http://localhost:3001/api/deliveries";
+const API_URL = "/api/deliveries";
 const chileDay = () => new Intl.DateTimeFormat("sv-SE", {
   timeZone: "America/Santiago", year: "numeric", month: "2-digit", day: "2-digit",
 }).format(new Date());
