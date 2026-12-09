@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import RecruitTable from "./RecruitTable";
+import RecruitNetworkView from "./RecruitNetworkView";
+import { isRecruitNetworkRegistration } from "./recruitNetworkData";
 import { operationsWithHistory } from "../../config/operations";
 import {
   getRecruitApplicants,
@@ -39,7 +41,7 @@ function formatDateTime(value) {
   });
 }
 
-function RecruitPage() {
+function RecruitCampaigns() {
   const [applicants, setApplicants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
@@ -60,7 +62,7 @@ function RecruitPage() {
 
     try {
       const data = await getRecruitApplicants();
-      setApplicants(Array.isArray(data) ? data : []);
+      setApplicants(Array.isArray(data) ? data.filter((item) => !isRecruitNetworkRegistration(item)) : []);
     } catch (requestError) {
       setApplicants([]);
       setError(requestError.message);
@@ -433,6 +435,24 @@ function RecruitPage() {
         onViewApplicant={selectApplicant}
       />
     </section>
+  );
+}
+
+function RecruitPage() {
+  const [view, setView] = useState("campanas");
+
+  return (
+    <div className="recruit-view">
+      <div className="panel recruit-view-switch" role="group" aria-label="Vistas de Recruit">
+        <button type="button" className="recruit-view-option" aria-pressed={view === "campanas"} onClick={() => setView("campanas")}>
+          Postulaciones de campaña
+        </button>
+        <button type="button" className="recruit-view-option" aria-pressed={view === "red"} onClick={() => setView("red")}>
+          Red de transportistas
+        </button>
+      </div>
+      {view === "red" ? <RecruitNetworkView /> : <RecruitCampaigns />}
+    </div>
   );
 }
 

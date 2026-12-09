@@ -15,6 +15,15 @@ export function getRecruitApplicants() {
   return requestJson(API_BASE);
 }
 
+export async function getRecruitNetworkApplicants({ signal } = {}) {
+  const params = new URLSearchParams({ modoRegistro: "red" });
+  const result = await requestJson(`${API_BASE}?${params}`, { signal, cache: "no-store" });
+  if (!Array.isArray(result) || result.some((item) => item?.modoRegistro !== "red")) {
+    throw new Error("Recruit no devolvió una lista exclusiva de la red. Verifica que el backend de VIALO esté actualizado.");
+  }
+  return result;
+}
+
 export function updateRecruitApplicantStatus(applicantId, estado) {
   return requestJson(`${API_BASE}/${applicantId}/status`, {
     method: "PATCH",
